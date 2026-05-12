@@ -1,0 +1,2160 @@
+openapi: 3.0.3
+info:
+  title: PESCAENVERDE API
+  version: v1.1.0
+  description: |
+    Contrato API-first para el backend Spring de PESCAENVERDE.
+
+    Esta especificacion define la version inicial del API versionado en `/api/v1`.
+    Los recursos incluidos son: auth, vessels, expedients, catch-lines,
+    consumptions y catalogs.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Entorno local
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: Health
+  - name: Vessels
+  - name: Expedients
+  - name: CatchLines
+  - name: Consumptions
+  - name: TransportLines
+  - name: MarketDistributions
+  - name: Results
+  - name: Catalogs
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login de usuario
+      description: Devuelve JWT y datos de usuario.
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login correcto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Usuario autenticado
+      description: Obtiene el usuario asociado al JWT enviado en Authorization.
+      operationId: me
+      responses:
+        '200':
+          description: Datos del usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /health:
+    get:
+      tags: [Health]
+      summary: Estado de salud del servicio
+      operationId: health
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /vessels:
+    get:
+      tags: [Vessels]
+      summary: Listar barcos del usuario actual
+      operationId: listVessels
+      responses:
+        '200':
+          description: Lista de barcos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VesselResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Vessels]
+      summary: Crear barco
+      operationId: createVessel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VesselRequest'
+      responses:
+        '201':
+          description: Barco creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VesselResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /vessels/{id}:
+    parameters:
+      - $ref: '#/components/parameters/VesselId'
+    get:
+      tags: [Vessels]
+      summary: Obtener barco por ID
+      operationId: getVesselById
+      responses:
+        '200':
+          description: Barco encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VesselResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Vessels]
+      summary: Actualizar barco
+      operationId: updateVessel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VesselPatchRequest'
+      responses:
+        '200':
+          description: Barco actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VesselResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Vessels]
+      summary: Eliminar barco
+      operationId: deleteVessel
+      responses:
+        '204':
+          description: Barco eliminado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /expedients:
+    get:
+      tags: [Expedients]
+      summary: Buscar expedientes
+      operationId: listExpedients
+      parameters:
+        - in: query
+          name: year
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+        - in: query
+          name: vesselId
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [borrador, pendiente]
+          description: Estado funcional del expediente.
+        - in: query
+          name: q
+          schema:
+            type: string
+          description: Texto libre sobre codigo/notas.
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+          description: Numero de pagina (base 0).
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+          description: Elementos por pagina.
+      responses:
+        '200':
+          description: Lista paginada de expedientes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedExpedientResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Expedients]
+      summary: Crear expediente
+      operationId: createExpedient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpedientRequest'
+      responses:
+        '201':
+          description: Expediente creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpedientResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /expedients/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ExpedientEntityId'
+    get:
+      tags: [Expedients]
+      summary: Obtener expediente por ID
+      operationId: getExpedientById
+      responses:
+        '200':
+          description: Expediente encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpedientResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Expedients]
+      summary: Actualizar expediente
+      operationId: updateExpedient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpedientPatchRequest'
+      responses:
+        '200':
+          description: Expediente actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpedientResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Expedients]
+      summary: Borrado logico de expediente
+      operationId: deleteExpedient
+      responses:
+        '204':
+          description: Expediente eliminado (soft-delete)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /expedients/{expedientId}/catch-lines:
+    parameters:
+      - $ref: '#/components/parameters/ExpedientId'
+    get:
+      tags: [CatchLines]
+      summary: Obtener lineas de captura
+      operationId: getCatchLines
+      responses:
+        '200':
+          description: Lineas de captura
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatchLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [CatchLines]
+      summary: Reemplazar lineas de captura
+      description: Reemplaza completamente las lineas del expediente.
+      operationId: replaceCatchLines
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/CatchLineRequest'
+      responses:
+        '200':
+          description: Lineas guardadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatchLineResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /expedients/{expedientId}/consumptions:
+    parameters:
+      - $ref: '#/components/parameters/ExpedientId'
+    get:
+      tags: [Consumptions]
+      summary: Obtener lineas de consumo
+      operationId: getConsumptions
+      responses:
+        '200':
+          description: Lineas de consumo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsumptionLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Consumptions]
+      summary: Reemplazar lineas de consumo
+      description: Reemplaza completamente las lineas y opcionalmente actualiza `usesRefrigerants` del expediente.
+      operationId: replaceConsumptions
+      parameters:
+        - in: query
+          name: usesRefrigerants
+          schema:
+            type: boolean
+          required: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/ConsumptionLineRequest'
+      responses:
+        '200':
+          description: Lineas guardadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsumptionLineResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /expedients/{expedientId}/transport-lines:
+    parameters:
+      - $ref: '#/components/parameters/ExpedientId'
+    get:
+      tags: [TransportLines]
+      summary: Obtener lineas de transporte a lonja
+      operationId: getTransportLines
+      responses:
+        '200':
+          description: Lineas de transporte
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransportLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [TransportLines]
+      summary: Reemplazar lineas de transporte a lonja
+      operationId: replaceTransportLines
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/TransportLineRequest'
+      responses:
+        '200':
+          description: Lineas de transporte guardadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransportLineResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /expedients/{expedientId}/market-distributions:
+    parameters:
+      - $ref: '#/components/parameters/ExpedientId'
+    get:
+      tags: [MarketDistributions]
+      summary: Obtener lineas de comercializacion lonja
+      operationId: getMarketDistributions
+      responses:
+        '200':
+          description: Lineas de comercializacion
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketDistributionLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [MarketDistributions]
+      summary: Reemplazar lineas de comercializacion lonja
+      operationId: replaceMarketDistributions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/MarketDistributionLineRequest'
+      responses:
+        '200':
+          description: Lineas de comercializacion guardadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketDistributionLineResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /expedients/{id}/results:
+    parameters:
+      - $ref: '#/components/parameters/ExpedientEntityId'
+    get:
+      tags: [Results]
+      summary: Calcular resultados de huella/TRE/clasificacion
+      operationId: getExpedientResults
+      parameters:
+        - in: query
+          name: scope
+          required: false
+          description: Scope del cálculo. `full` incluye pesca + postcaptura; `fishing` solo la fase de pesca.
+          schema:
+            $ref: '#/components/schemas/CalculationScope'
+      responses:
+        '200':
+          description: Resultados calculados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpedientResultResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /catch-lines:
+    get:
+      tags: [CatchLines]
+      summary: Obtener lineas de captura por lote
+      description: Recupera lineas de captura para múltiples expedientes del usuario autenticado.
+      operationId: getCatchLinesBatch
+      parameters:
+        - in: query
+          name: expedientIds
+          required: true
+          description: Lista de IDs de expedientes en formato CSV.
+          schema:
+            type: string
+            example: "9b5f4c58-3a7e-4c73-8c32-0d9c6d2f9a52,53f35e1a-bc6f-4cd1-a1d0-88c4cd2ea901"
+      responses:
+        '200':
+          description: Lineas de captura encontradas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatchLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /consumptions:
+    get:
+      tags: [Consumptions]
+      summary: Obtener lineas de consumo por lote
+      description: Recupera lineas de consumo para múltiples expedientes del usuario autenticado.
+      operationId: getConsumptionsBatch
+      parameters:
+        - in: query
+          name: expedientIds
+          required: true
+          description: Lista de IDs de expedientes en formato CSV.
+          schema:
+            type: string
+            example: "9b5f4c58-3a7e-4c73-8c32-0d9c6d2f9a52,53f35e1a-bc6f-4cd1-a1d0-88c4cd2ea901"
+      responses:
+        '200':
+          description: Lineas de consumo encontradas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsumptionLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /transport-lines:
+    get:
+      tags: [TransportLines]
+      summary: Obtener lineas de transporte por lote
+      description: Recupera lineas de transporte para múltiples expedientes del usuario autenticado.
+      operationId: getTransportLinesBatch
+      parameters:
+        - in: query
+          name: expedientIds
+          required: true
+          description: Lista de IDs de expedientes en formato CSV.
+          schema:
+            type: string
+            example: "9b5f4c58-3a7e-4c73-8c32-0d9c6d2f9a52,53f35e1a-bc6f-4cd1-a1d0-88c4cd2ea901"
+      responses:
+        '200':
+          description: Lineas de transporte encontradas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransportLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /market-distributions:
+    get:
+      tags: [MarketDistributions]
+      summary: Obtener lineas de comercializacion por lote
+      description: Recupera lineas de comercializacion para múltiples expedientes del usuario autenticado.
+      operationId: getMarketDistributionsBatch
+      parameters:
+        - in: query
+          name: expedientIds
+          required: true
+          description: Lista de IDs de expedientes en formato CSV.
+          schema:
+            type: string
+            example: "9b5f4c58-3a7e-4c73-8c32-0d9c6d2f9a52,53f35e1a-bc6f-4cd1-a1d0-88c4cd2ea901"
+      responses:
+        '200':
+          description: Lineas de comercializacion encontradas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketDistributionLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /catalogs/bootstrap:
+    get:
+      tags: [Catalogs]
+      summary: Bootstrap de catalogos
+      description: |
+        Devuelve todos los catalogos necesarios para inicializar el front.
+      operationId: getCatalogBootstrap
+      responses:
+        '200':
+          description: Catalogos de referencia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogBootstrapResponse'
+
+  /catalogs/fishery-types:
+    get:
+      tags: [Catalogs]
+      summary: Lista tipos de pesquería
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItemWithCode'
+    post:
+      tags: [Catalogs]
+      summary: Crea tipo de pesquería
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemWithCodeRequest'
+      responses:
+        '200':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItemWithCode'
+  /catalogs/fishery-types/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza tipo de pesquería
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemWithCodeRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItemWithCode'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina tipo de pesquería
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/gears:
+    get:
+      tags: [Catalogs]
+      summary: Lista artes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItemWithCode'
+    post:
+      tags: [Catalogs]
+      summary: Crea arte
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemWithCodeRequest'
+      responses:
+        '200':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItemWithCode'
+  /catalogs/gears/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza arte
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemWithCodeRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItemWithCode'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina arte
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/other-characteristics:
+    get:
+      tags: [Catalogs]
+      summary: Lista características adicionales
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItem'
+    post:
+      tags: [Catalogs]
+      summary: Crea característica
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+  /catalogs/other-characteristics/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza característica
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina característica
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/transport-types:
+    get:
+      tags: [Catalogs]
+      summary: Lista transportes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItem'
+    post:
+      tags: [Catalogs]
+      summary: Crea transporte
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+  /catalogs/transport-types/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza transporte
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina transporte
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/intermediate-transport-types:
+    get:
+      tags: [Catalogs]
+      summary: Lista transportes intermedios
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItem'
+    post:
+      tags: [Catalogs]
+      summary: Crea transporte intermedio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+  /catalogs/intermediate-transport-types/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza transporte intermedio
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina transporte intermedio
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/market-types:
+    get:
+      tags: [Catalogs]
+      summary: Lista lonjas/mercados
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItem'
+    post:
+      tags: [Catalogs]
+      summary: Crea lonja/mercado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+  /catalogs/market-types/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza lonja/mercado
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina lonja/mercado
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/bait-types:
+    get:
+      tags: [Catalogs]
+      summary: Lista cebos
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItem'
+    post:
+      tags: [Catalogs]
+      summary: Crea cebo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+  /catalogs/bait-types/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza cebo
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina cebo
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/refrigerant-types:
+    get:
+      tags: [Catalogs]
+      summary: Lista refrigerantes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItem'
+    post:
+      tags: [Catalogs]
+      summary: Crea refrigerante
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+  /catalogs/refrigerant-types/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza refrigerante
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogItemRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina refrigerante
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/species:
+    get:
+      tags: [Catalogs]
+      summary: Lista especies
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Species'
+    post:
+      tags: [Catalogs]
+      summary: Crea especie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Species'
+      responses:
+        '200':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Species'
+  /catalogs/species/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza especie
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Species'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Species'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina especie
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/species-prices:
+    get:
+      tags: [Catalogs]
+      summary: Lista precios por especie/año
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpeciesPrice'
+    post:
+      tags: [Catalogs]
+      summary: Crea o actualiza precio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpeciesPrice'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeciesPrice'
+  /catalogs/species-prices/{speciesId}/{year}:
+    delete:
+      tags: [Catalogs]
+      summary: Elimina precio
+      parameters:
+        - in: path
+          name: speciesId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: year
+          required: true
+          schema: { type: integer }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/conversions:
+    get:
+      tags: [Catalogs]
+      summary: Lista conversiones
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Conversion'
+    post:
+      tags: [Catalogs]
+      summary: Crea conversión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Conversion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversion'
+  /catalogs/conversions/{id}:
+    patch:
+      tags: [Catalogs]
+      summary: Actualiza conversión
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Conversion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversion'
+    delete:
+      tags: [Catalogs]
+      summary: Elimina conversión
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+
+  /catalogs/classification-thresholds:
+    get:
+      tags: [Catalogs]
+      summary: Lista umbrales carbono/TRE
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClassificationThreshold'
+    post:
+      tags: [Catalogs]
+      summary: Crea o actualiza umbral
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassificationThreshold'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassificationThreshold'
+  /catalogs/classification-thresholds/{fisheryTypeId}/{gearId}:
+    delete:
+      tags: [Catalogs]
+      summary: Elimina umbral
+      parameters:
+        - in: path
+          name: fisheryTypeId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: gearId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: speciesId
+          required: false
+          schema: { type: string }
+      responses:
+        '204': { description: No content }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    VesselId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ExpedientId:
+      in: path
+      name: expedientId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ExpedientEntityId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Error de validacion o peticion invalida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailResponse'
+    Unauthorized:
+      description: No autenticado o credenciales invalidas
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailResponse'
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailResponse'
+    Conflict:
+      description: Conflicto de negocio o integridad
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailResponse'
+    InternalServerError:
+      description: Error interno del servidor
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetailResponse'
+
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+
+    AuthResponse:
+      type: object
+      required: [accessToken, user]
+      properties:
+        accessToken:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserResponse'
+
+    UserResponse:
+      type: object
+      required: [id, email, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [ADMIN, USER]
+
+    VesselRequest:
+      type: object
+      required: [name, hullWeightSource, material, usefulLifeYears]
+      properties:
+        name:
+          type: string
+        cfr:
+          type: string
+          nullable: true
+        hullWeightSource:
+          type: string
+          enum: [USUARIO, ESTIMADO]
+        material:
+          type: string
+          enum: [ACERO, MADERA, POLIESTER]
+        usefulLifeYears:
+          type: integer
+          minimum: 1
+        hullWeightTons:
+          type: number
+          format: double
+          nullable: true
+        beamM:
+          type: number
+          format: double
+          nullable: true
+        capacityM3:
+          type: number
+          format: double
+          nullable: true
+
+    VesselPatchRequest:
+      type: object
+      description: Peticion parcial de actualizacion.
+      properties:
+        name:
+          type: string
+        cfr:
+          type: string
+          nullable: true
+        hullWeightSource:
+          type: string
+          enum: [USUARIO, ESTIMADO]
+        material:
+          type: string
+          enum: [ACERO, MADERA, POLIESTER]
+        usefulLifeYears:
+          type: integer
+          minimum: 1
+        hullWeightTons:
+          type: number
+          format: double
+          nullable: true
+        beamM:
+          type: number
+          format: double
+          nullable: true
+        capacityM3:
+          type: number
+          format: double
+          nullable: true
+
+    VesselResponse:
+      allOf:
+        - $ref: '#/components/schemas/VesselRequest'
+        - type: object
+          required: [id, createdAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+
+    ExpedientRequest:
+      type: object
+      required: [year, vesselId, fisheryTypeId, gearId]
+      properties:
+        year:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+        vesselId:
+          type: string
+          format: uuid
+        fisheryTypeId:
+          type: string
+        gearId:
+          type: string
+        otherCharacteristicId:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    ExpedientPatchRequest:
+      type: object
+      description: Peticion parcial de actualizacion.
+      properties:
+        year:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+        vesselId:
+          type: string
+          format: uuid
+        fisheryTypeId:
+          type: string
+        gearId:
+          type: string
+        otherCharacteristicId:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    ExpedientResponse:
+      allOf:
+        - $ref: '#/components/schemas/ExpedientRequest'
+        - type: object
+          required: [id, code, status, usesRefrigerants, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            code:
+              type: string
+              example: 202500001
+            status:
+              type: string
+              enum: [borrador, pendiente]
+            usesRefrigerants:
+              type: boolean
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    PagedExpedientResponse:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpedientResponse'
+        page:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 20
+        totalElements:
+          type: integer
+          format: int64
+          example: 150
+        totalPages:
+          type: integer
+          example: 8
+
+    CatchLineRequest:
+      type: object
+      required: [speciesId, weightKgYear, priceEurKg, priceSource]
+      properties:
+        speciesId:
+          type: string
+        weightKgYear:
+          type: number
+          format: double
+          minimum: 0.0000001
+        priceEurKg:
+          type: number
+          format: double
+          minimum: 0.0000001
+        priceSource:
+          type: string
+          enum: [AUTO, MANUAL]
+        priceReason:
+          type: string
+          nullable: true
+
+    CatchLineResponse:
+      allOf:
+        - $ref: '#/components/schemas/CatchLineRequest'
+        - type: object
+          required: [id, expedientId, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            expedientId:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    ConsumptionCode:
+      type: string
+      enum: [diesel, gasoline, lubricant, paint, antifouling, refrigerant, ice, nets, bait]
+
+    ConsumptionLineRequest:
+      type: object
+      required: [code, amount]
+      properties:
+        code:
+          $ref: '#/components/schemas/ConsumptionCode'
+        amount:
+          type: number
+          format: double
+          minimum: 0.0000001
+        typeId:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+
+    ConsumptionLineResponse:
+      allOf:
+        - $ref: '#/components/schemas/ConsumptionLineRequest'
+        - type: object
+          required: [id, expedientId, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            expedientId:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    TransportLineRequest:
+      type: object
+      required: [speciesId, routeOrder, transportTypeId, distanceKm, capturePercentage]
+      properties:
+        speciesId:
+          type: string
+        routeOrder:
+          type: integer
+          minimum: 1
+          maximum: 3
+        transportTypeId:
+          type: string
+        distanceKm:
+          type: number
+          format: double
+          minimum: 0
+        capturePercentage:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+
+    TransportLineResponse:
+      allOf:
+        - $ref: '#/components/schemas/TransportLineRequest'
+        - type: object
+          required: [id, expedientId, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            expedientId:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    MarketDistributionLineRequest:
+      type: object
+      required: [speciesId, marketOrder, marketTypeId, capturePercentage]
+      properties:
+        speciesId:
+          type: string
+        marketOrder:
+          type: integer
+          minimum: 1
+          maximum: 3
+        marketTypeId:
+          type: string
+        capturePercentage:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        intermediateTransport1TypeId:
+          type: string
+          nullable: true
+        intermediateTransport2TypeId:
+          type: string
+          nullable: true
+
+    MarketDistributionLineResponse:
+      allOf:
+        - $ref: '#/components/schemas/MarketDistributionLineRequest'
+        - type: object
+          required: [id, expedientId, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            expedientId:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    StageBreakdown:
+      type: object
+      required:
+        - fishingEmissionsKgCo2eq
+        - transportEmissionsKgCo2eq
+        - marketEmissionsKgCo2eq
+        - fishingEnergyMj
+        - transportEnergyMj
+        - marketEnergyMj
+      properties:
+        fishingEmissionsKgCo2eq:
+          type: number
+          format: double
+        transportEmissionsKgCo2eq:
+          type: number
+          format: double
+        marketEmissionsKgCo2eq:
+          type: number
+          format: double
+        fishingEnergyMj:
+          type: number
+          format: double
+        transportEnergyMj:
+          type: number
+          format: double
+        marketEnergyMj:
+          type: number
+          format: double
+
+    SpeciesResult:
+      type: object
+      required:
+        - speciesId
+        - weightKgYear
+        - carbonKgCo2eqKgMass
+        - carbonKgCo2eqKgEconomic
+        - trePercentMass
+        - trePercentEconomic
+        - carbonClassification
+        - treClassification
+        - certificationScore
+        - certifiable
+      properties:
+        speciesId:
+          type: string
+        weightKgYear:
+          type: number
+          format: double
+        carbonKgCo2eqKgMass:
+          type: number
+          format: double
+        carbonKgCo2eqKgEconomic:
+          type: number
+          format: double
+        trePercentMass:
+          type: number
+          format: double
+        trePercentEconomic:
+          type: number
+          format: double
+        carbonClassification:
+          type: string
+          enum: [bajo, medio, alto]
+        treClassification:
+          type: string
+          enum: [bajo, medio, alto]
+        certificationScore:
+          type: integer
+        certifiable:
+          type: boolean
+
+    FishingInventoryItem:
+      type: object
+      required:
+        - code
+        - label
+        - emissionsKgCo2eq
+        - energyMj
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        emissionsKgCo2eq:
+          type: number
+          format: double
+        energyMj:
+          type: number
+          format: double
+
+    CalculationScope:
+      type: string
+      enum: [full, fishing]
+
+    ExpedientResultResponse:
+      type: object
+      required:
+        - expedientId
+        - scope
+        - totalCatchKgYear
+        - totalValueEurYear
+        - totalEmissionsKgCo2eq
+        - totalEnergyInputMj
+        - stageBreakdown
+        - fishingInventoryBreakdown
+        - species
+      properties:
+        expedientId:
+          type: string
+          format: uuid
+        scope:
+          $ref: '#/components/schemas/CalculationScope'
+        totalCatchKgYear:
+          type: number
+          format: double
+        totalValueEurYear:
+          type: number
+          format: double
+        totalEmissionsKgCo2eq:
+          type: number
+          format: double
+        totalEnergyInputMj:
+          type: number
+          format: double
+        stageBreakdown:
+          $ref: '#/components/schemas/StageBreakdown'
+        fishingInventoryBreakdown:
+          type: array
+          items:
+            $ref: '#/components/schemas/FishingInventoryItem'
+        species:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpeciesResult'
+
+    CatalogItem:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+
+    CatalogItemWithCode:
+      allOf:
+        - $ref: '#/components/schemas/CatalogItem'
+        - type: object
+          required: [code]
+          properties:
+            code:
+              type: string
+
+    CatalogItemRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+
+    CatalogItemWithCodeRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Species:
+      type: object
+      required: [id, name, scientificName]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        scientificName:
+          type: string
+        faoCode:
+          type: string
+          nullable: true
+        englishName:
+          type: string
+          nullable: true
+        galicianName:
+          type: string
+          nullable: true
+        frenchName:
+          type: string
+          nullable: true
+
+    SpeciesPrice:
+      type: object
+      required: [speciesId, year]
+      properties:
+        speciesId:
+          type: string
+        year:
+          type: integer
+        price:
+          type: number
+          format: double
+          nullable: true
+
+    Conversion:
+      type: object
+      required: [description]
+      properties:
+        id:
+          type: string
+        description:
+          type: string
+        factor:
+          type: number
+          format: double
+          nullable: true
+        note:
+          type: string
+          nullable: true
+
+    ClassificationThreshold:
+      type: object
+      required: [fisheryTypeId, gearId]
+      properties:
+        fisheryTypeId:
+          type: string
+        gearId:
+          type: string
+        speciesId:
+          type: string
+          nullable: true
+        carbonLimit:
+          type: number
+          format: double
+          nullable: true
+        treLimit:
+          type: number
+          format: double
+          nullable: true
+
+    FisheryGearAllowed:
+      type: object
+      required: [fisheryTypeId, gearId]
+      properties:
+        fisheryTypeId:
+          type: string
+        gearId:
+          type: string
+
+    FisheryGearOtherCharacteristicAllowed:
+      type: object
+      required: [fisheryTypeId, gearId, otherCharacteristicId]
+      properties:
+        fisheryTypeId:
+          type: string
+        gearId:
+          type: string
+        otherCharacteristicId:
+          type: string
+
+    CatalogBootstrapResponse:
+      type: object
+      required:
+        - fisheryTypes
+        - gears
+        - otherCharacteristics
+        - fisheryGearAllowed
+        - fisheryGearOtherCharacteristicAllowed
+        - species
+        - speciesPrices
+        - baitTypes
+        - refrigerantTypes
+        - transportTypes
+        - marketTypes
+        - intermediateTransportTypes
+      properties:
+        fisheryTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItemWithCode'
+        gears:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItemWithCode'
+        otherCharacteristics:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItem'
+        fisheryGearAllowed:
+          type: array
+          items:
+            $ref: '#/components/schemas/FisheryGearAllowed'
+        fisheryGearOtherCharacteristicAllowed:
+          type: array
+          items:
+            $ref: '#/components/schemas/FisheryGearOtherCharacteristicAllowed'
+        species:
+          type: array
+          items:
+            $ref: '#/components/schemas/Species'
+        speciesPrices:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpeciesPrice'
+        baitTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItem'
+        refrigerantTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItem'
+        transportTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItem'
+        marketTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItem'
+        intermediateTransportTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItem'
+
+    HealthResponse:
+      type: object
+      required: [status, time, timestamp, service]
+      properties:
+        status:
+          type: string
+          example: ok
+        time:
+          type: string
+          description: Fecha-hora serializada (compatible con endpoint legado)
+        timestamp:
+          type: string
+          format: date-time
+        service:
+          type: string
+          example: pescaenverde-spring-api
+
+    ProblemDetailResponse:
+      type: object
+      required: [type, title, status, detail, instance, timestamp]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
