@@ -4,7 +4,7 @@
   "description": "Contrato OpenAPI para PESCAENVERDE API",
   "type": "module",
   "scripts": {
-    "validate": "npx --yes @apidevtools/swagger-cli validate v1/openapi.yaml",
+    "validate": "npx --yes swagger-cli validate v1/openapi.yaml",
     "checksum": "node scripts/generate-checksum.mjs",
     "version:read": "node scripts/read-openapi-version.mjs v1/openapi.yaml"
   },
